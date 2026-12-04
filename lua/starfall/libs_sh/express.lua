@@ -1,5 +1,8 @@
 local checkluatype = SF.CheckLuaType
 
+local expressBurst = SF.BurstObject("express", "express message", 1, 2, "Regen rate of express messages per second.", "The burst limit of express messages.")
+SF.ExpressBurst = expressBurst
+
 --- Express Library for interacting with the Express Service
 -- @name express
 -- @class library
@@ -80,6 +83,8 @@ function express_library.send(name, data, recipient, onProof)
 
     if onProof then checkluatype(onProof, TYPE_FUNCTION) end
 
+    expressBurst:use(instance.player, 1)
+
     local dataWrapper = {
         name = name,
         ent = instance.entity,
@@ -109,6 +114,13 @@ function express_library.receive(name, func)
     end
 
     receivers[name] = func
+end
+
+--- Checks if an express message can be sent.
+-- @shared
+-- @return boolean Whether a new express message can be sent.
+function express_library.canSend()
+    return expressBurst:check(instance.player) > 0
 end
 
 end
