@@ -91,14 +91,20 @@ function express_library.send(name, data, recipient, onProof)
         contents = unsanitize(data)
     }
 
-    if SERVER then
-        if recipient then
-            express.Send("SF_ExpressMessage", dataWrapper, recipient, onProofWrapper(onProof))
+    local ok, message = pcall(function()
+        if SERVER then
+            if recipient then
+                express.Send("SF_ExpressMessage", dataWrapper, recipient, onProofWrapper(onProof))
+            else
+                express.Broadcast("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
+            end
         else
-            express.Broadcast("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
+            express.Send("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
         end
-    else
-        express.Send("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
+    end)
+
+    if not ok then
+        SF.Throw(message)
     end
 end
 
