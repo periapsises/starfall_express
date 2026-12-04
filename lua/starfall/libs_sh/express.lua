@@ -11,6 +11,9 @@ local function onStarfallExpressReceived(ply, data)
         data = ply
     end
 
+    local contents = data.contents
+    if type(contents) ~= "table" then return end
+
     local ent = data.ent
     if not IsValid(ent) then return end
 
@@ -21,9 +24,9 @@ local function onStarfallExpressReceived(ply, data)
     if not receiver then return end
 
     if SERVER then
-        instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(data.contents))
+        instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(contents))
     else
-        instance:runFunction(receiver, instance.Sanitize(data.contents))
+        instance:runFunction(receiver, instance.Sanitize(contents))
     end
 end
 
