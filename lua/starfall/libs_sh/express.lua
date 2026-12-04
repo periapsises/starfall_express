@@ -31,7 +31,7 @@ local function onStarfallExpressReceived(ply, data)
 end
 
 hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
-    express.Receive("SF_Express", onStarfallExpressReceived)
+    express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
 end)
 
 return function(instance)
@@ -88,12 +88,12 @@ function express_library.send(name, data, recipient, onProof)
 
     if SERVER then
         if recipient then
-            express.Send("SF_Express", dataWrapper, recipient, onProofWrapper(onProof))
+            express.Send("SF_ExpressMessage", dataWrapper, recipient, onProofWrapper(onProof))
         else
-            express.Broadcast("SF_Express", dataWrapper, onProofWrapper(onProof))
+            express.Broadcast("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
         end
     else
-        express.Send("SF_Express", dataWrapper, onProofWrapper(onProof))
+        express.Send("SF_ExpressMessage", dataWrapper, onProofWrapper(onProof))
     end
 end
 
