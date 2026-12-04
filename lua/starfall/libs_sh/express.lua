@@ -71,7 +71,7 @@ function express_library.send(name, data, recipient, onProof)
         else
             checkluatype(recipient, TYPE_TABLE)
             local recipients = {}
-            for i, ply in recipient do
+            for i, ply in ipairs(recipient) do
                 recipients[i] = ply_unwrap(ply)
             end
             recipient = recipients
