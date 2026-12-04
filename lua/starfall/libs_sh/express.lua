@@ -109,6 +109,9 @@ function express_library.send(name, data, recipient, onProof)
     end)
 
     if not ok then
+        if type(message) == "table" then
+            message = message.message
+        end
         SF.Throw(message)
     end
 end
