@@ -33,9 +33,14 @@ local function onStarfallExpressReceived(ply, data)
     end
 end
 
-hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
+if express then
     express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
-end)
+else
+    hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
+        express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
+        hook.Remove("ExpressLoaded", "AddStarfallExpressListener")
+    end)
+end
 
 return function(instance)
 
