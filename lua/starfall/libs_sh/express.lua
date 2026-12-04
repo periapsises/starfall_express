@@ -42,6 +42,38 @@ else
     end)
 end
 
+local TBL_UNVISITED = 0
+local TBL_VISITING  = 1
+local TBL_VERIFIED  = 2
+
+local function containsRecursion(currentTable, statusByReference)
+    statusByReference = statusByReference or {}
+
+    local currentStatus = statusByReference[currentTable]
+    if currentStatus == TBL_VISITING then
+        return true
+    end
+
+    if currentStatus == TBL_VERIFIED then
+        return false
+    end
+
+    statusByReference[currentTable] = TBL_VISITING
+
+    for key, value in pairs(currentTable) do
+        if type(key) == "table" and containsRecursion(key, statusByReference) then
+            return true
+        end
+
+        if type(value) == "table" and containsRecursion(value, statusByReference) then
+            return true
+        end
+    end
+
+    statusByReference[currentTable] = TBL_VERIFIED
+    return false
+end
+
 return function(instance)
 
 local express_library = instance.Libraries.express
@@ -87,6 +119,10 @@ function express_library.send(name, data, recipient, onProof)
     end
 
     if onProof then checkluatype(onProof, TYPE_FUNCTION) end
+
+    if containsRecursion(data) then
+        SF.Throw("Cannot send a table containing recursion.")
+    end
 
     expressBurst:use(instance.player, 1)
 
