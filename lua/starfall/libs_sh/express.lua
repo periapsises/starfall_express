@@ -4,71 +4,108 @@ local checkluatype = SF.CheckLuaType
 -- @name express
 -- @class library
 -- @libtbl express_library
-SF.RegisterLibrary( "express" )
+SF.RegisterLibrary("express")
 
-return function( instance )
+local function onStarfallExpressReceived(ply, data)
+    if CLIENT and type(ply) == "table" then
+        data = ply
+    end
+
+    local ent = data.ent
+    if not IsValid(ent) then return end
+
+    local instance = ent.instance
+    if not instance or not instance.runScriptHook then return end
+
+    local receiver = instance.data.express.receivers[data.name]
+    if not receiver then return end
+
+    if SERVER then
+        instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(data.contents))
+    else
+        instance:runFunction(receiver, instance.Sanitize(data.contents))
+    end
+end
+
+hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
+    express.Receive("SF_Express", onStarfallExpressReceived)
+end)
+
+return function(instance)
 
 local express_library = instance.Libraries.express
 local sanitize, unsanitize = instance.Sanitize, instance.Unsanitize
 local ply_wrap, ply_unwrap = instance.Types.Player.Wrap, instance.Types.Player.Unwrap
 
---- Similar to net.receive, attaches a callback function to a given message name.
--- @shared
--- @param string name The name of the message. (Case insensitive)
--- @param function callback The function to call when data comes through for this message. This function received a table of data on the client and on the server, the player who sent the message followed by said table.
-function express_library.receive( name, callback )
-    checkluatype( name, TYPE_STRING )
-    checkluatype( callback, TYPE_FUNCTION )
+local receivers = {}
+instance.data.express = {receivers = receivers}
 
-    local wrapper
+local function onProofWrapper(onProof)
+    if not onProof then return end
 
-    if SERVER then
-        wrapper = function( player, data )
-            return instance:runFunction( callback, ply_wrap( player ), sanitize( data ) )
-        end
-    else
-        wrapper = function( data )
-            return instance:runFunction( callback, sanitize( data ) )
+    return function(ply)
+        if SERVER then
+            instance:runFunction(onProof, ply_wrap(ply))
+        else
+            instance:runFunction(onProof)
         end
     end
-
-    express.Receive( name, wrapper )
 end
 
---- Sends an arbitrary table of data and runs the given callback upon arrival.
+--- Sends a table of data through the express service.
 -- @shared
--- @param string name The name of the message. (Case insensitive)
+-- @param string name The name of the express message.
 -- @param table data The table of data to send.
--- @param function callback The callback function to call when the message has reached its destination.
--- @param Player|table|nil recipients (Optional and SERVER only) A player or table of players to send the message to.
-function express_library.send( name, data, callback, recipients )
-    checkluatype( name, TYPE_STRING )
-    checkluatype( data, TYPE_TABLE )
-    checkluatype( callback, TYPE_FUNCTION )
+-- @param Player|table|nil recipient OPTIONAL: On the server, lets you specify a player, or a list of players, to send the message to. Passing `nil` will send it to everyone.
+-- @param function|nil onProof OPTIONAL: Callback when the message has been sent successfully. On the server, passes the player as an argument.
+function express_library.send(name, data, recipient, onProof)
+    checkluatype(name, TYPE_STRING)
+    checkluatype(name, TYPE_TABLE)
 
-    local unwrapped_data = unsanitize( data )
-
-    local function wrapper( ... )
-        return instance:runFunction( callback, ... )
+    if SERVER and recipient then
+        if debug.getmetatable(recipient) == instance.Types.Player then
+            recipient = ply_unwrap(recipient)
+        else
+            checkluatype(recipient, TYPE_TABLE)
+            local recipients = {}
+            for i, ply in recipient do
+                recipients[i] = ply_unwrap(ply)
+            end
+            recipient = recipients
+        end
     end
+
+    if onProof then checkluatype(onProof, TYPE_FUNCTION) end
+
+    local dataWrapper = {
+        name = name,
+        ent = instance.entity,
+        contents = unsanitize(data)
+    }
 
     if SERVER then
-        if recipients then
-            local unwrapped_recipients
-
-            if instance.IsSFType( recipients ) then
-                unwrapped_recipients = ply_unwrap( recipients )
-            else
-                unwrapped_recipients = unsanitize( recipients )
-            end
-
-            express.Send( name, unwrapped_data, unwrapped_recipients, wrapper )
+        if recipient then
+            express.Send("SF_Express", dataWrapper, recipient, onProofWrapper(onProof))
         else
-            express.Broadcast( name, unwrapped_data, wrapper )
+            express.Broadcast("SF_Express", dataWrapper, onProofWrapper(onProof))
         end
     else
-        express.Send( name, unwrapped_data, wrapper )
+        express.Send("SF_Express", dataWrapper, onProofWrapper(onProof))
     end
+end
+
+--- Attaches a callback function to a given express message name.
+-- @shared
+-- @param string name The name of the express message.
+-- @param function func The callback or nil to remove callback. On server, the callback receives the player and data as arguments. On client, only the data.
+function express_library.receive(name, func)
+    checkluatype(name, TYPE_STRING)
+
+    if func then
+        checkluatype(func, TYPE_FUNCTION)
+    end
+
+    receivers[name] = func
 end
 
 end
