@@ -167,10 +167,16 @@ function express_library.send(name, data, recipient, onProof)
             recipient = ply_unwrap(recipient)
         else
             checkluatype(recipient, TYPE_TABLE)
+
             local recipients = {}
             for i, ply in ipairs(recipient) do
                 recipients[i] = ply_unwrap(ply)
             end
+
+            if #recipients == 0 then
+                SF.Throw("Recipient table cannot be empty.", 2)
+            end
+
             recipient = recipients
         end
     end
@@ -181,7 +187,7 @@ function express_library.send(name, data, recipient, onProof)
 
     local ok, err = checkTable(unsanitizedData)
     if not ok then
-        SF.Throw("Could not encode data: " .. err, 2)
+        SF.Throw("Could not encode data (" .. err .. ").", 2)
     end
 
     expressBurst:use(instance.player, 1)
