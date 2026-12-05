@@ -44,9 +44,8 @@ else
     end)
 end
 
-local TBL_UNVISITED = 0
-local TBL_VISITING  = 1
-local TBL_VERIFIED  = 2
+local TBL_VISITING = 1
+local TBL_VERIFIED = 2
 
 local function containsRecursion(currentTable, statusByReference)
     statusByReference = statusByReference or {}
