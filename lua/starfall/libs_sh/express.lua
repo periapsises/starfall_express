@@ -156,6 +156,10 @@ end
 -- @param function|nil onProof OPTIONAL: Callback when the message has been sent successfully. On the server, passes the player as an argument.
 function express_library.send(name, data, recipient, onProof)
     checkluatype(name, TYPE_STRING)
+    if string.len(name) > 64 then
+        SF.Throw("Message name should be 64 characters or less.", 2)
+    end
+
     checkluatype(data, TYPE_TABLE)
 
     if SERVER and recipient then
@@ -211,6 +215,9 @@ end
 -- @param function func The callback or nil to remove callback. On server, the callback receives the player and data as arguments. On client, only the data.
 function express_library.receive(name, func)
     checkluatype(name, TYPE_STRING)
+    if string.len(name) > 64 then
+        SF.Throw("Message name should be 64 characters or less.", 2)
+    end
 
     if func then
         checkluatype(func, TYPE_FUNCTION)
