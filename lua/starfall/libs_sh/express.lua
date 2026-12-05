@@ -79,9 +79,12 @@ local function getCleanExpressErrorMessage(err)
         err = err.message
     end
 
-    local index = string.find(string.reverse(err), ":", nil, true) - 2
-    local message = string.sub(err, string.len(err) - index)
+    local index = string.find(string.reverse(err), ":", nil, true)
+    if not index then
+        return err
+    end
 
+    local message = string.sub(err, string.len(err) - index + 2)
     return message
 end
 
