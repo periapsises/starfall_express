@@ -161,10 +161,15 @@ function express_library.send(name, data, recipient, onProof)
     end
 
     checkluatype(data, TYPE_TABLE)
+    if instance.IsSFType(data) then
+        SF.Throw("Data must be a table", 2)
+    end
 
     if SERVER and recipient then
         if debug.getmetatable(recipient) == instance.Types.Player then
             recipient = ply_unwrap(recipient)
+        elseif instance.IsSFType(recipient) then
+            SF.Throw("Recipient must be a Player or a table of Players.", 2)
         else
             checkluatype(recipient, TYPE_TABLE)
 
