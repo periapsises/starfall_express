@@ -74,6 +74,17 @@ local function containsRecursion(currentTable, statusByReference)
     return false
 end
 
+local function getCleanExpressErrorMessage(err)
+    if type(err) == "table" then
+        err = err.message
+    end
+
+    local index = string.find(string.reverse(err), ":", nil, true) - 2
+    local message = string.sub(err, string.len(err) - index)
+
+    return message
+end
+
 return function(instance)
 
 local express_library = instance.Libraries.express
@@ -121,7 +132,7 @@ function express_library.send(name, data, recipient, onProof)
     if onProof then checkluatype(onProof, TYPE_FUNCTION) end
 
     if containsRecursion(data) then
-        SF.Throw("Cannot send a table containing recursion.")
+        SF.Throw("Cannot send a table containing recursion.", 2)
     end
 
     expressBurst:use(instance.player, 1)
@@ -132,7 +143,7 @@ function express_library.send(name, data, recipient, onProof)
         contents = unsanitize(data)
     }
 
-    local ok, message = pcall(function()
+    local ok, err = pcall(function()
         if SERVER then
             if recipient then
                 express.Send("SF_ExpressMessage", dataWrapper, recipient, onProofWrapper(onProof))
@@ -145,10 +156,7 @@ function express_library.send(name, data, recipient, onProof)
     end)
 
     if not ok then
-        if type(message) == "table" then
-            message = message.message
-        end
-        SF.Throw(message)
+        SF.Throw(getCleanExpressErrorMessage(err), 2)
     end
 end
 
