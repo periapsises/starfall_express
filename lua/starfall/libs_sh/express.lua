@@ -141,13 +141,13 @@ function express_library.send(name, data, recipient, onProof)
 
     expressBurst:use(instance.player, 1)
 
-    local dataWrapper = {
-        name = name,
-        ent = instance.entity,
-        contents = unsanitize(data)
-    }
-
     local ok, err = pcall(function()
+        local dataWrapper = {
+            name = name,
+            ent = instance.entity,
+            contents = unsanitize(data)
+        }
+
         if SERVER then
             if recipient then
                 express.Send("SF_ExpressMessage", dataWrapper, recipient, onProofWrapper(onProof))
