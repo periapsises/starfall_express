@@ -35,44 +35,82 @@ local function onStarfallExpressReceived(ply, data)
     end
 end
 
-if express then
-    express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
-else
-    hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
-        express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
-        hook.Remove("ExpressLoaded", "AddStarfallExpressListener")
-    end)
+local function checkTable()
+    return nil, "express is not loaded yet"
 end
 
-local TBL_VISITING = 1
-local TBL_VERIFIED = 2
+local function initExpress()
+    express.Receive("SF_ExpressMessage", onStarfallExpressReceived)
 
-local function containsRecursion(currentTable, statusByReference)
-    statusByReference = statusByReference or {}
+    local sfs = express._sfs
+    local encoders = sfs.Encoder.encoders
+    local getEncoder = sfs.Encoder.get_encoder_impl
 
-    local currentStatus = statusByReference[currentTable]
-    if currentStatus == TBL_VISITING then
+    local MAX_DEPTH = 128
+    local TBL_VISITING = 1
+    local TBL_VERIFIED = 2
+
+    local function checkValue(value, statusByReference, depth)
+        local encoder = getEncoder(value)
+        if not encoder then
+            return nil, "unsupported type: " .. type(value)
+        end
+
+        if encoder == encoders["function"] then
+            return nil, "unsupported type: function"
+        end
+
+        if type(value) == "table" and encoder == encoders.table then
+            return checkTable(value, statusByReference, depth + 1)
+        end
+
         return true
     end
 
-    if currentStatus == TBL_VERIFIED then
-        return false
-    end
+    function checkTable(currentTable, statusByReference, depth)
+        if type(currentTable) ~= "table" then
+            return nil, "expected a table"
+        end
 
-    statusByReference[currentTable] = TBL_VISITING
+        depth = depth or 0
+        if depth > MAX_DEPTH then
+            return nil, "table is nested too deeply"
+        end
 
-    for key, value in pairs(currentTable) do
-        if type(key) == "table" and containsRecursion(key, statusByReference) then
+        statusByReference = statusByReference or {}
+
+        local currentStatus = statusByReference[currentTable]
+        if currentStatus == TBL_VISITING then
+            return nil, "contains recursion"
+        end
+
+        if currentStatus == TBL_VERIFIED then
             return true
         end
 
-        if type(value) == "table" and containsRecursion(value, statusByReference) then
-            return true
-        end
-    end
+        statusByReference[currentTable] = TBL_VISITING
 
-    statusByReference[currentTable] = TBL_VERIFIED
-    return false
+        for key, value in pairs(currentTable) do
+            local ok, err = checkValue(key, statusByReference, depth)
+            if not ok then return nil, err end
+
+            ok, err = checkValue(value, statusByReference, depth)
+            if not ok then return nil, err end
+        end
+
+        statusByReference[currentTable] = TBL_VERIFIED
+        return true
+    end
+end
+
+if express then
+    initExpress()
+else
+    hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
+        initExpress()
+
+        hook.Remove("ExpressLoaded", "AddStarfallExpressListener")
+    end)
 end
 
 local function getCleanExpressErrorMessage(err)
@@ -135,17 +173,20 @@ function express_library.send(name, data, recipient, onProof)
 
     if onProof then checkluatype(onProof, TYPE_FUNCTION) end
 
-    if containsRecursion(data) then
-        SF.Throw("Cannot send a table containing recursion.", 2)
+    local unsanitizedData = unsanitize(data)
+
+    local ok, err = checkTable(unsanitizedData)
+    if not ok then
+        SF.Throw("Could not encode data: " .. err, 2)
     end
 
     expressBurst:use(instance.player, 1)
 
-    local ok, err = pcall(function()
+    ok, err = pcall(function()
         local dataWrapper = {
             name = name,
             ent = instance.entity,
-            contents = unsanitize(data)
+            contents = unsanitizedData
         }
 
         if SERVER then
