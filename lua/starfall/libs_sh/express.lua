@@ -10,9 +10,11 @@ SF.ExpressBurst = expressBurst
 SF.RegisterLibrary("express")
 
 local function onStarfallExpressReceived(ply, data)
-    if CLIENT and type(ply) == "table" then
+    if CLIENT then
         data = ply
     end
+
+    if type(data) ~= "table" then return end
 
     local contents = data.contents
     if type(contents) ~= "table" then return end
