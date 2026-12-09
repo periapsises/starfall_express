@@ -9,6 +9,10 @@ SF.ExpressBurst = expressBurst
 -- @libtbl express_library
 SF.RegisterLibrary("express")
 
+local function checkTable()
+    return nil, "express is not loaded yet"
+end
+
 local function onStarfallExpressReceived(ply, data)
     if CLIENT then
         data = ply
@@ -28,15 +32,17 @@ local function onStarfallExpressReceived(ply, data)
     local receiver = instance.data.express.receivers[data.name]
     if not receiver then return end
 
+    local ok, msg = checkTable(contents)
+    if not ok then
+        SF.Print("Received invalid table from express '" .. data.name .. "': " .. msg)
+        return
+    end
+
     if SERVER then
         instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(contents))
     else
         instance:runFunction(receiver, instance.Sanitize(contents))
     end
-end
-
-local function checkTable()
-    return nil, "express is not loaded yet"
 end
 
 local function initExpress()
@@ -104,9 +110,12 @@ local function initExpress()
 end
 
 if express then
+    print("SF Express: express was already initialized")
     initExpress()
 else
+    print("SF Express: express was not initialized")
     hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
+        print("SF Express: express initialized")
         initExpress()
 
         hook.Remove("ExpressLoaded", "AddStarfallExpressListener")
