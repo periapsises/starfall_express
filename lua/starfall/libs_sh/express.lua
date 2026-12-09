@@ -118,6 +118,10 @@ local function getCleanExpressErrorMessage(err)
         err = err.message
     end
 
+    if type(err) ~= "string" then
+        return "Unknown express error"
+    end
+
     local index = string.find(string.reverse(err), ":", nil, true)
     if not index then
         return err
