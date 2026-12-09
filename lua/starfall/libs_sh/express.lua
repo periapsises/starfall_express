@@ -110,10 +110,8 @@ local function initExpress()
 end
 
 if express then
-    print("SF Express: express was already initialized")
     initExpress()
 else
-    print("SF Express: express was not initialized")
     hook.Add("ExpressLoaded", "AddStarfallExpressListener", function()
         print("SF Express: express initialized")
         initExpress()
