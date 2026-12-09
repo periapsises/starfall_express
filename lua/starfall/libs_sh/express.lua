@@ -34,7 +34,12 @@ local function onStarfallExpressReceived(ply, data)
 
     local ok, msg = checkTable(contents)
     if not ok then
-        SF.Print("Received invalid table from express '" .. data.name .. "': " .. msg)
+        if SERVER then
+            SF.Print(instance.player, "SF: Received invalid table from express '" .. data.name .. "': " .. msg)
+        elseif instance.player == LocalPlayer() then
+            print("SF: Received invalid table from express '" .. data.name .. "': " .. msg)
+        end
+
         return
     end
 
