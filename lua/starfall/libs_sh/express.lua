@@ -9,32 +9,6 @@ SF.ExpressBurst = expressBurst
 -- @libtbl express_library
 SF.RegisterLibrary("express")
 
-local function onStarfallExpressReceived(ply, data)
-    if CLIENT then
-        data = ply
-    end
-
-    if type(data) ~= "table" then return end
-
-    local contents = data.contents
-    if type(contents) ~= "table" then return end
-
-    local ent = data.ent
-    if not IsValid(ent) then return end
-
-    local instance = ent.instance
-    if not instance or not instance.runScriptHook then return end
-
-    local receiver = instance.data.express.receivers[data.name]
-    if not receiver then return end
-
-    if SERVER then
-        instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(contents))
-    else
-        instance:runFunction(receiver, instance.Sanitize(contents))
-    end
-end
-
 local function checkTable()
     return nil, "express is not loaded yet"
 end
@@ -100,6 +74,38 @@ local function initExpress()
 
         statusByReference[currentTable] = TBL_VERIFIED
         return true
+    end
+end
+
+local function onStarfallExpressReceived(ply, data)
+    if CLIENT then
+        data = ply
+    end
+
+    if type(data) ~= "table" then return end
+
+    local contents = data.contents
+    if type(contents) ~= "table" then return end
+
+    local ent = data.ent
+    if not IsValid(ent) then return end
+
+    local instance = ent.instance
+    if not instance or not instance.runScriptHook then return end
+
+    local receiver = instance.data.express.receivers[data.name]
+    if not receiver then return end
+
+    local ok, msg = checkTable(contents)
+    if not ok then
+        SF.Print("Received invalid table from express '" .. data.name .. "': " .. msg)
+        return
+    end
+
+    if SERVER then
+        instance:runFunction(receiver, instance.Types.Player.Wrap(ply), instance.Sanitize(contents))
+    else
+        instance:runFunction(receiver, instance.Sanitize(contents))
     end
 end
 
